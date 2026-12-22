@@ -4,7 +4,7 @@
 // 扱うのは「どの保険か」の見分けだけ。もらえる額・手続き・年金の計算（年金のしくみ nenkin-shikumi）・失業手当（shitsugyo-teate）・育休（ikukyu-shikumi）の中身と重ねない。
 // 場面は「会社で働く人」にそろえる（国民年金・国民健康保険の人は保険料の払い方がちがうため）。
 // 乱数 R は呼ぶ回数が毎回同じになるように使う（sort の比較の中では引かない）。同じ tag なら、どの端末でも同じ問題になる。
-// KINDS・言い回しの並びは最後に足すだけにする（並べ替え・削除をすると過去の日の問題が変わる）。
+// KINDS・言い回しの並びは最後に足すだけにする（並べ替え・削除をすると過去の日の問題が変わる）。足す種類には since:"YYYY-MM-DD"（出し始める日）を付ける。日の抽選はその日にあった種類だけから選ぶので、過去の日は変わらない。
 (function (root) {
   "use strict";
   const LV = ["やさしい", "ふつう", "むずかしい"];
@@ -19,6 +19,9 @@
     kounen: ["日本年金機構「厚生年金保険の保険料」", "https://www.nenkin.go.jp/service/kounen/hokenryo/hoshu/20150515-01.html"],
     rourei: ["日本年金機構「老齢年金の手続き」", "https://www.nenkin.go.jp/service/scenebetsu/rourei.html"],
     nenkin: ["厚生労働省「公的年金制度の意義、役割」", "https://www.mhlw.go.jp/stf/nenkin_shikumi_01.html"],
+    kaigokyugyo: ["ハローワーク「介護休業給付のご案内」", "https://www.hellowork.mhlw.go.jp/doc/kaigokyuugyou.pdf"],
+    kyoiku: ["厚生労働省「教育訓練給付について」", "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000135079.html"],
+    saishushoku: ["ハローワーク「就職促進給付」", "https://www.hellowork.mhlw.go.jp/insurance/insurance_stepup.html"],
     kaigo: ["厚生労働省「介護保険制度の概要」", "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/hukushi_kaigo/kaigo_koureisha/gaiyo/index.html"],
   };
 
@@ -143,9 +146,25 @@
     K("h_rourei_vs", 2, "年金", "seppan", "oi", "年をとってからのお金：年金", "介護のサービスとは別の保険です。", "年をとってからのお金は年金。介護のサービスは介護保険。",
       "年をとってからの毎月のお金は年金（老齢年金）です。介護が必要になったときのサービスは介護保険です。", ["rourei", "kounen"],
       ["65歳をこえた元会社員が、介護は要らないが、毎月のくらしのお金を受け取る。", "会社を退職したお年寄りが、受給資格期間を満たして毎月お金を受け取る。", "長く会社で働いた人が年をとり、くらしのためのお金を定期的に受け取る。"]),
+    // ---- 2026-12-24 から出す種類（上級の種類を増やす。公式ページを 2026-12-22 に読んだ） ----
+    { ...K("h_kaigo_kyugyo", 2, "雇用保険", "kaisha_ooi", "kurashi", "家族の介護で休む：雇用保険の介護休業給付", "介護のサービスとは別の保険です。", "介護で休む間の給付は雇用保険。サービスは介護保険。",
+      "家族の介護のために会社を休んだ間の給付金（介護休業給付）は、雇用保険から出ます。", ["kaigokyugyo", "koyou"],
+      ["会社で働く人が、親の介護のために会社を休み、休んだ間の給付金を受ける。", "介護が必要な家族のために仕事を休んだ人が、休業の間の給付金を受け取る。", "会社員が、介護のために介護休業をとり、その間の給付を受ける。"], ["介護保険"]), since: "2026-12-24" },
+    { ...K("h_kyoiku", 2, "雇用保険", "kaisha_ooi", "shigoto", "資格の講座を受けた：雇用保険の教育訓練給付", "年金や健康保険ではありません。", "指定の講座を受けた費用の一部は雇用保険。",
+      "国が指定した教育訓練を受けて修了したとき、費用の一部が出る教育訓練給付は、雇用保険の制度です。", ["kyoiku"],
+      ["会社で働く人が、国が指定した講座を受けて修了し、受講にかかった費用の一部をあとから受け取る。", "資格をとるために指定の講座を受けた人が、支払った費用の一部を国から受け取る。", "仕事のスキルアップのために指定の講座を修了した人が、受講費用の一部を受け取る。"], ["労災保険"]), since: "2026-12-24" },
+    { ...K("h_saishushoku", 2, "雇用保険", "kaisha_ooi", "shigoto", "早く再就職が決まった：雇用保険の再就職手当", "失業の手当と同じ保険です。", "再就職手当は雇用保険の就職促進給付。",
+      "失業の手当を受ける資格のある人が早く安定した仕事に就いたときの再就職手当は、雇用保険の給付です。", ["saishushoku", "koyou"],
+      ["失業の手当を受ける資格のある人が、手当の途中で早く安定した仕事に就き、再就職の手当を受け取る。", "仕事をなくして手当を受けていた人が、早めに新しい仕事に就いて、再就職の手当を受ける。", "手当を受ける資格のある失業中の人が、早く再就職して、就職を後押しする手当を受け取る。"], ["健康保険"]), since: "2026-12-24" },
+    { ...K("h_kaigo_40", 2, "介護保険", "kaigo", "oi", "40歳になった：介護保険の保険料", "40歳から保険料を払う保険です。", "40歳以上の人が保険料を払うのは介護保険。",
+      "40歳以上の人は介護保険の保険料を払います。会社で働く40〜64歳の人は、健康保険の保険料といっしょに払います。", ["kaigo"],
+      ["会社で働く人が40歳になり、給料から新しい保険料が引かれるようになった。", "会社員が40歳の誕生日を迎えたあと、医療の保険料といっしょに新しく払う保険料。", "40歳になった会社員が、給与明細で新しく引かれるようになった保険料。"]), since: "2026-12-24" },
+    { ...K("h_rousai_part", 2, "労災保険", "kaisha", "shigoto", "アルバイトの仕事中のけが：労災保険", "働き方は関係ありません。", "アルバイト・パートも労働者なら労災の対象。",
+      "労働者なら、アルバイトやパートタイマーでも労災保険の対象です。保険料は原則として会社が負担します。", ["rousai"],
+      ["週に数日だけ働くアルバイトの人が、仕事中にけがをして、仕事のけがの補償を受ける。", "パートタイマーが、勤務中に機械で指をけがし、仕事のけがの補償を受ける。", "アルバイトの大学生が、店の仕事中に転んでけがをし、仕事のけがの補償を受ける。"]), since: "2026-12-24" },
   ];
   const BY = Object.fromEntries(KINDS.map((k) => [k.id, k]));
-  const kindsOf = (lv) => KINDS.filter((k) => k.lv === lv).map((k) => k.id);
+  const kindsOf = (lv, date) => KINDS.filter((k) => k.lv === lv && (!date || !k.since || k.since <= date)).map((k) => k.id);
   const GRP_OF = Object.fromEntries(KINDS.map((k) => [k.id, k.grp]));
 
   // part:seedOf:begin（shared-workflows の template/parts/data/seedOf.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
@@ -165,7 +184,7 @@
   const keyOf = (P) => `${P.kind}:${P.q}:${P.opts.slice().sort().join("/")}`;
 
   function dailyTags(date) {
-    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0), 2), n = pickN(R, kindsOf(1), 2), h = pickN(R, kindsOf(2), 1);
+    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0, date), 2), n = pickN(R, kindsOf(1, date), 2), h = pickN(R, kindsOf(2, date), 1);
     return [...e, ...n, ...h].map((id, i) => `${id}|${date}:d${i}`);
   }
   // 上級の3問（むずかしいだけ・今日の5問のむずかしいとは別の種類）。
@@ -176,12 +195,12 @@
   const shiftDay = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
   function hardKindsOld(date) {
     const dh = dailyTags(date)[4].split("|")[0], R = rng(seedOf("hard:" + date));
-    return pickN(R, kindsOf(2).filter((x) => x !== dh), 3);
+    return pickN(R, kindsOf(2, date).filter((x) => x !== dh), 3);
   }
   function hardKindsNew(date, p1, p2) {
     const dh = dailyTags(date)[4].split("|")[0], R = rng(seedOf("hard2:" + date));
     const score = (x) => (p1.includes(x) ? 2 : 0) + (p2.includes(x) ? 1 : 0); // 前の日に出た種類を最後に・前の2日前の種類をその手前に
-    return shuffle(R, kindsOf(2).filter((x) => x !== dh)).sort((a, b) => score(a) - score(b)).slice(0, 3);
+    return shuffle(R, kindsOf(2, date).filter((x) => x !== dh)).sort((a, b) => score(a) - score(b)).slice(0, 3);
   }
   function hardKinds(date) {
     if (date < HARD_SPREAD_FROM) return hardKindsOld(date);
