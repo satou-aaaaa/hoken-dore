@@ -1,4 +1,4 @@
-// どの保険？の検査。問題の作り方（22種類×3000問：選び肢・答えは1つ・答えと2段目が表どおり・まぎらわしい保険の入れ方・出典がある）・
+// どの保険？の検査。問題の作り方（27種類×3000問：選び肢・答えは1つ・答えと2段目が表どおり・まぎらわしい保険の入れ方・出典がある）・
 // 今日の5問と上級の組み方（3年分）・とことんの並び（何百回作って1回の中で重ならない）・通しで遊ぶ・まちがい・ヒント・続きから・
 // 上級・練習・とことん・保険帳・実績・カレンダー・あとから・文字の大きさ・言い方（公式の情報の代わりにしない）・スマホ幅・PWA・引き継ぎ・見やすさを確かめる。
 // 使い方: node qa/run.mjs   失敗があれば終了コード 1。結果は qa-report/report.md。
@@ -22,7 +22,7 @@ const PIN = "e_shigoto:2:1.4"; // 第1回の1問目（変わったら過去の�
 // ---- 上級が前の日の上級と同じ種類にならない（2026-12-24 から。直した決まりは先の日から入れ、過去の日は変えない。おもしろさの見直し）----
 {
   const KS = (d) => G.hardTags(d).map((t) => t.split("|")[0]), day0 = Date.UTC(2026, 11, 24), dOf = (i) => new Date(day0 + i * 864e5).toISOString().slice(0, 10);
-  const oldRule = (d) => { const dh = G.dailyTags(d)[4].split("|")[0]; return G.pickN(G.rng(G.seedOf("hard:" + d)), G.kindsOf(2).filter((x) => x !== dh), 3); }; // 直す前の選び方
+  const oldRule = (d) => { const dh = G.dailyTags(d)[4].split("|")[0]; return G.pickN(G.rng(G.seedOf("hard:" + d)), G.kindsOf(2, d).filter((x) => x !== dh), 3); }; // 直す前の選び方
   let rep = 0, n = 0, prev = null, shape = true;
   for (let i = 0; i < 365; i++) {
     const d = dOf(i), k = KS(d), dh = G.dailyTags(d)[4].split("|")[0];
@@ -31,6 +31,7 @@ const PIN = "e_shigoto:2:1.4"; // 第1回の1問目（変わったら過去の�
     prev = k;
   }
   check("上級：2026-12-24 から365日で、前の日の上級と同じ種類が 20% 以下（前の2日に出た種類を後回し）", rep / n <= 0.2, `${(rep / n * 100).toFixed(1)}%`);
+  check("上級：種類を足した（12-23 までは6・12-24 から11。足した5つは公式ページで確かめた）・12-23 の上級は作ったときのまま", G.kindsOf(2, "2026-12-23").length === 6 && G.kindsOf(2, "2026-12-24").length === 11 && G.hardTags("2026-12-23").join(" ") === "h_tsukin_byoin|2026-12-23:h0 h_rourei_vs|2026-12-23:h1 h_kaigo2|2026-12-23:h2", G.hardTags("2026-12-23").join(" "));
   check("上級：3問とも種類がちがい、今日のむずかしいとも別（365日）", shape);
   check("上級：過去の日（2026-12-01〜12-23）は直す前の選び方のまま（過去の日の問題を変えない）", Array.from({ length: 23 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`).every((d) => KS(d).join() === oldRule(d).join()));
 }
@@ -42,6 +43,7 @@ const TB = {
   e_byoin: ["健康保険", "seppan"], e_shitsugyo: ["雇用保険", "kaisha_ooi"], e_shigoto: ["労災保険", "kaisha"], e_rourei: ["年金", "seppan"], e_kaigo: ["介護保険", "kaigo"], e_shussan: ["健康保険", "seppan"], e_ikukyu: ["雇用保険", "kaisha_ooi"], e_tsukin: ["労災保険", "kaisha"],
   n_shobyo: ["健康保険", "seppan"], n_kogaku: ["健康保険", "seppan"], n_shogai: ["年金", "seppan"], n_izoku: ["年金", "seppan"], n_yobou: ["介護保険", "kaigo"], n_teate: ["健康保険", "seppan"], n_maisou: ["健康保険", "seppan"], n_kaishatsugo: ["雇用保険", "kaisha_ooi"],
   h_shigoto_yasumu: ["労災保険", "kaisha"], h_tsukin_byoin: ["労災保険", "kaisha"], h_kaigo2: ["介護保険", "kaigo"], h_ninni: ["健康保険", "honnin"], h_shussan_vs: ["健康保険", "seppan"], h_rourei_vs: ["年金", "seppan"],
+  h_kaigo_kyugyo: ["雇用保険", "kaisha_ooi"], h_kyoiku: ["雇用保険", "kaisha_ooi"], h_saishushoku: ["雇用保険", "kaisha_ooi"], h_kaigo_40: ["介護保険", "kaigo"], h_rousai_part: ["労災保険", "kaisha"],
 };
 const ORDER = ["健康保険", "年金", "雇用保険", "労災保険", "介護保険"];
 // 保険ごとの、保険料をだれが払うか（任意継続だけは本人だけ）
@@ -76,7 +78,7 @@ const OKSRC = /^https:\/\/(www\.mhlw\.go\.jp|www\.hellowork\.mhlw\.go\.jp|www\.k
   check(`問題：${G.KINDS.length}種類×${N}問で、選び肢（やさしい3・ほか4）・答えは1つ・答えと2段目が表どおり・まぎらわしい保険の入れ方・出典がある`, Object.keys(bad).length === 0, JSON.stringify(bad));
   const total = Object.values(seen).reduce((a, s) => a + s.size, 0), few = G.KINDS.filter((k) => seen[k.id].size < 6).map((k) => `${k.id}:${seen[k.id].size}`);
   check("問題の数：全部で200通り以上・どの種類も6通り以上（好きなだけ遊んでも同じ問題が続かない。game-dev.md F6）", total >= 200 && few.length === 0, `${total}通り ${few.join(",")}`);
-  check("問題：種類は22（やさしい8・ふつう8・むずかしい6）", G.KINDS.length === 22 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "8,8,6");
+  check("問題：種類は27（やさしい8・ふつう8・むずかしい11）", G.KINDS.length === 27 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "8,8,11");
   check("答えは5つの保険とも出る・答えの表と data.js の種類が同じ", ORDER.every((o) => G.KINDS.some((k) => TB[k.id] && TB[k.id][0] === o)) && JSON.stringify(G.LEVELS) === JSON.stringify(ORDER) && Object.keys(TB).sort().join() === G.KINDS.map((k) => k.id).sort().join());
   const longWhy = [], longLook = [], longOpt = [];
   for (const k of G.KINDS) { if ([...k.why].length > 100) longWhy.push(k.id); if ([...k.look].length > 45 || [...k.key].length > 60) longLook.push(k.id); for (let s = 0; s < 200; s++) { const P = G.make(`${k.id}|len${s}`); for (const o of [...P.opts, P.q]) if ([...o].length > 60) longOpt.push(`${k.id}:${o}`); } }
@@ -105,7 +107,7 @@ check("2段目：介護保険の札は会社員の折半も書き、「半分ず
     if (i < 60) [...dk, ...hk].forEach((k) => cover.add(k));
   }
   check("今日の5問（やさしい2・ふつう2・むずかしい1、種類は重ねない）と上級（むずかしい3・今日のむずかしいと別）を3年分作れる", bad.length === 0, bad.slice(0, 5).join(","));
-  check("2か月のうちに22種類が全部出る・前の日と同じ組の日が少ない", cover.size === 22 && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
+  check("2か月のうちに27種類が全部出る・前の日と同じ組の日が少ない", cover.size === 27 && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-18 の分）
   const P0 = G.make(G.dailyTags("2026-11-18")[0]);
   check("第1回（2026-11-18）の1問目が作ったときのまま（並べ替え・削除で過去の日の問題を変えない）", `${P0.kind}:${P0.v}` === PIN, `${P0.kind}:${P0.v}`);
@@ -546,7 +548,7 @@ try {
   await q.close(); }
 { const q = await newPage(); await closeHow(q);
   await q.evaluate(() => { localStorage.setItem("hkn-v1", JSON.stringify({ v: 1, tut: true, days: {}, hdays: {}, adays: {}, dex: { constructor: 1, toString: 2, e_byoin: 1 }, runs: {}, kofi: {}, ach: {}, ebest: 0 })); }); await q.reload(); await q.waitForTimeout(150);
-  check("記録に constructor などの鍵が入っても、保険帳と実績の種類に数えない（CodeRabbit funka-level#1）", (await q.textContent("#go-dex")).includes("1/22") && await q.evaluate(() => __nm.tally(__nm.load()).kinds) === 1, await q.textContent("#go-dex"));
+  check("記録に constructor などの鍵が入っても、保険帳と実績の種類に数えない（CodeRabbit funka-level#1）", (await q.textContent("#go-dex")).includes("1/27") && await q.evaluate(() => __nm.tally(__nm.load()).kinds) === 1, await q.textContent("#go-dex"));
   await q.close(); }
 { const bad = G.KINDS.filter((k) => { for (let i = 0; i < 200; i++) if (!G.GROUPS[G.make(`${k.id}|g${i}`).grp]) return true; return false; }).map((k) => k.id), used = new Set(G.KINDS.map((k) => k.grp));
   check("2段目の答え：どの種類の問題も5つのどれかで、5つとも使う", bad.length === 0 && used.size === 5, bad.join(",")); }
