@@ -19,6 +19,21 @@ const firstClose = async (q) => { if (await q.locator("#howto[open]").count()) a
 const G = createRequire(import.meta.url)(path.join(root, "data.js"));
 
 const PIN = "e_shigoto:2:1.4"; // 第1回の1問目（変わったら過去の日の問題が変わった印）
+// ---- 上級が前の日の上級と同じ種類にならない（2026-12-24 から。直した決まりは先の日から入れ、過去の日は変えない。おもしろさの見直し）----
+{
+  const KS = (d) => G.hardTags(d).map((t) => t.split("|")[0]), day0 = Date.UTC(2026, 11, 24), dOf = (i) => new Date(day0 + i * 864e5).toISOString().slice(0, 10);
+  const oldRule = (d) => { const dh = G.dailyTags(d)[4].split("|")[0]; return G.pickN(G.rng(G.seedOf("hard:" + d)), G.kindsOf(2).filter((x) => x !== dh), 3); }; // 直す前の選び方
+  let rep = 0, n = 0, prev = null, shape = true;
+  for (let i = 0; i < 365; i++) {
+    const d = dOf(i), k = KS(d), dh = G.dailyTags(d)[4].split("|")[0];
+    if (k.length !== 3 || new Set(k).size !== 3 || k.includes(dh)) shape = false;
+    if (prev) for (const x of k) { n++; if (prev.includes(x)) rep++; }
+    prev = k;
+  }
+  check("上級：2026-12-24 から365日で、前の日の上級と同じ種類が 20% 以下（前の2日に出た種類を後回し）", rep / n <= 0.2, `${(rep / n * 100).toFixed(1)}%`);
+  check("上級：3問とも種類がちがい、今日のむずかしいとも別（365日）", shape);
+  check("上級：過去の日（2026-12-01〜12-23）は直す前の選び方のまま（過去の日の問題を変えない）", Array.from({ length: 23 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`).every((d) => KS(d).join() === oldRule(d).join()));
+}
 // ---- 1. 問題の作り方（ブラウザを使わない）----
 // 答えの表（ゲームとは別に書いた表。data.js の答えがこれと合うかを見る）
 // 出典：厚生労働省「労災補償」・ハローワーク「雇用保険制度の概要」・協会けんぽ「費用の負担」「傷病手当金」・日本年金機構「厚生年金保険の保険料」・厚生労働省「介護保険制度の概要」（2026-11-17 に読んだ）
